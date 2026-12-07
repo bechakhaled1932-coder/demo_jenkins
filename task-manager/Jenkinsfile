@@ -1,0 +1,50 @@
+
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Build') {
+            steps {
+                echo 'Compiling Java application...'
+                sh 'mvn -B clean compile'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running JUnit tests...'
+                sh 'mvn -B test'
+            }
+        }
+
+        stage('Package') {
+            steps {
+                echo 'Packaging application...'
+                sh 'mvn -B package -DskipTests'
+            }
+        }
+    }
+
+    post {
+        always {
+            junit(
+                testResults: 'target/surefire-reports/*.xml',
+                allowEmptyResults: true
+            )
+
+            archiveArtifacts(
+                artifacts: 'target/*.jar',
+                allowEmptyArchive: true
+            )
+        }
+
+        success {
+            echo 'CI PIPELINE SUCCESS!'
+        }
+
+        failure {
+            echo 'CI PIPELINE FAILED!'
+        }
+    }
+}
