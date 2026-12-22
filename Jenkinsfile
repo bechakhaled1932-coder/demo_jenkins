@@ -13,5 +13,18 @@ pipeline {
                 sh '.venv/bin/python -m pytest -v'
             }
         }
+        stage('Build') {
+            steps {
+                sh 'docker build --network host -t demo-api:$BUILD_NUMBER .'
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh 'docker rm -f demo-api || true'
+                sh 'docker run -d --name demo-api -p 127.0.0.1:8000:8000 demo-api:$BUILD_NUMBER'
+                sh 'sleep 5'
+                sh '''docker exec demo-api python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000').read())"'''
+            }
+        }
     }
 }
